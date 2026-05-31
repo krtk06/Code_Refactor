@@ -1,0 +1,53 @@
+# Code Refactor — Build Plan
+
+## Architecture
+- Frontend: React + Vite + CodeMirror 6 + Tailwind CSS
+- Backend: FastAPI + WebSocket + OpenAI async streaming
+- Theme: Zero-distraction dark (zinc-950), 50/50 split-screen
+
+## Project Structure
+```
+code_refactor/
+├── backend/
+│   ├── main.py               FastAPI server, WebSocket endpoint, LLM stream
+│   ├── requirements.txt
+│   └── .env                  OPENAI_API_KEY
+├── frontend/
+│   ├── src/
+│   │   ├── main.jsx          React entry point
+│   │   ├── App.jsx           Split layout, orchestration
+│   │   ├── index.css         Tailwind directives + reset
+│   │   ├── components/
+│   │   │   └── EditorPane.jsx  CodeMirror 6 wrapper
+│   │   └── hooks/
+│   │       └── useWebSocket.js  WebSocket connect/send/receive
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── tailwind.config.js
+│   └── postcss.config.js
+└── plan
+```
+
+## Data Flow
+1. User types/pastes code in left pane
+2. Clicks "Refactor" or presses Cmd+Enter
+3. WebSocket connection opens to ws://localhost:8000/api/stream-refactor
+4. Backend receives {source_code, language}, validates with Pydantic
+5. Backend calls OpenAI gpt-4o-mini with streaming enabled
+6. Each token chunk is sent over WebSocket to the frontend
+7. Frontend appends chunks to right CodeMirror pane via imperative view.dispatch
+8. Connection closes when stream ends
+
+## Prompt Strategy
+System: "You are a code refactoring engine. Output ONLY raw code. No greetings, no explanations, no markdown code fences. Strip all comments. Condense to the shortest executable form. Preserve functionality exactly."
+
+User: "Refactor this {language} code:\n\n{source_code}"
+
+## Implementation Steps
+1. Create directory structure
+2. Write backend: main.py (FastAPI + WebSocket + OpenAI streaming), requirements.txt, .env
+3. Write frontend config: package.json, vite.config.js, tailwind.config.js, postcss.config.js
+4. Write frontend source: index.html, main.jsx, index.css, App.jsx, EditorPane.jsx, useWebSocket.js
+5. Install frontend dependencies with npm
+6. Run: `uvicorn backend.main:app --reload --port 8000` + `npm run dev`
